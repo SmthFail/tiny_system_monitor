@@ -1,11 +1,11 @@
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum AppErrorLevel {
     Warning,
     Error
 }
 
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct AppError {
     pub level: AppErrorLevel,
     pub message: String

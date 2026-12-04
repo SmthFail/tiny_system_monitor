@@ -146,7 +146,7 @@ impl GpuInfo{
                 GpuInfo {
                     nvml: None,
                     gpus: Vec::new(),
-                    ui: Box::new(Container::new(None, None, Layout::Vertical, Alignment::Start)),
+                    ui: Box::new(Container::new()),
                     initialization_error: Some(error),
                 }
             }
@@ -175,13 +175,17 @@ impl GpuInfo{
 
 
         // create ui
-        let mut ui = Container::new(None, None, Layout::Vertical, Alignment::Start);
+        let mut ui = Container::new()
+            .layout(Layout::Vertical);
 
-        let mut gpus_container = Container::new(None, None, Layout::Grid, Alignment::Start);
+        let mut gpus_container = Container::new()
+            .layout(Layout::Grid);
 
         for gpu in gpus.iter() {
             // set height to 5(with 1 space) untill implement auto size of container
-            let mut gpu_container = Container::new(None, Some(5), Layout::Vertical, Alignment::Start);
+            let mut gpu_container = Container::new().
+                layout(Layout::Vertical)
+                .height(5);
 
             let info_string = &format!("{}", &gpu.gpu_info);
             gpu_container.add_child(TextWidget::new_static(info_string));

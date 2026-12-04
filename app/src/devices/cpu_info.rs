@@ -38,10 +38,12 @@ impl CpuInfo {
         let swap_total =  Rc::new(RefCell::new(1.0));
 
         // create ui
-        let mut ui = Container::new(None, None, Layout::Vertical, Alignment::Start);
+        let mut ui = Container::new()
+            .layout(Layout::Vertical);
 
         // cpus container
-        let mut cpus_container = Container::new(None, None, Layout::Grid, Alignment::Start);
+        let mut cpus_container = Container::new()
+            .layout(Layout::Grid);
 
         let total_progress = Rc::new(RefCell::new(100.0));
         for (i, cpu_usage) in cpus_usage.iter().enumerate() {

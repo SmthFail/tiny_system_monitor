@@ -28,23 +28,47 @@ pub struct Container {
 }
 
 impl Container {
-    pub fn new(
-        width: Option<u16>,
-        height: Option<u16>,
-        layout: Layout,
-        alignment: Alignment,
-    ) -> Self {
+    pub fn new() -> Self {
         Self {
             children: Vec::new(),
-            width,
-            height,
-            layout,
-            alignment,
+            width: None,
+            height: None,
+            layout: Layout::Horizontal,
+            alignment: Alignment::Start
+            ,
         }
     }
 
+    pub fn width(mut self, w: u16) -> Self {
+        self.width = Some(w);
+        self
+    }
+
+    pub fn height(mut self, h: u16) -> Self  {
+        self.height = Some(h);
+        self
+    }
+
+
+    pub fn layout(mut self, l: Layout) -> Self  {
+        self.layout = l;
+        self
+    }
+
+
+    pub fn alignment(mut self, a: Alignment) -> Self  {
+        self.alignment = a;
+        self
+    }
+
+
     pub fn add_child<I: Into<WidgetBox>>(&mut self, w: I) {
         self.children.push(w.into().0);
+    }
+
+    pub fn children(mut self, children: Vec<WidgetBox> ) -> Self {
+        todo!();
+        self
     }
 
     /// статический хелпер, чтобы не брать &self в циклах iter_mut

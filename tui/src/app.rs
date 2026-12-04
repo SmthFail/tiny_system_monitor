@@ -1,7 +1,7 @@
 use crate::{
     app_error::AppError,
     buffer::{Buffer, Color},
-    widget::{Rect, Widget},
+    widget::{Rect, Widget, WidgetBox},
     widgets::text_widget::TextWidget,
     cell_types::CellString,
     route::Route,
@@ -54,7 +54,8 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(version: String) -> Self {
+    pub fn new(root: impl Into<WidgetBox>) -> Self {
+        let version = "dev";
         let status_string = format!("q: exit, ver:{:?}", version);
         let status_row =
             TextWidget::new_static(&status_string).set_color(Some(Color::White), Some(Color::Blue));
@@ -64,6 +65,11 @@ impl App {
             error_row: Box::new(ErrorRow::new()),
             routes: Vec::new(),
         }
+    }
+
+
+    pub fn run(self) -> Result<(), AppError> {
+        todo!()
     }
 
     /// Add a route to the stack
