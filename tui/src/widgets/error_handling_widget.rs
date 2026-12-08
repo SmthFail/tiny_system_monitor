@@ -1,6 +1,6 @@
-use crate::buffer::Buffer;
-use crate::widget::{Widget, Rect, ChildConstraints};
 use crate::app_error::AppError;
+use crate::buffer::Buffer;
+use crate::widget::{ChildConstraints, Rect, Widget};
 use crate::widgets::error_widget::ErrorWidget;
 
 pub struct ErrorHandlingWidget {
@@ -30,13 +30,14 @@ impl Widget for ErrorHandlingWidget {
     fn render(&mut self, buf: &mut Buffer, area: Rect) -> Result<(), AppError> {
         if self.is_error_state {
             if let Some(ref mut error_widget) = self.error_widget {
-                return error_widget.render(buf, area);
+                error_widget.render(buf, area)
             } else if let Some(ref last_error) = self.last_error {
                 let mut default_error_widget = ErrorWidget::new(last_error);
-                return default_error_widget.render(buf, area);
+                default_error_widget.render(buf, area)
             } else {
-                let mut fallback_error_widget = ErrorWidget::new_with_message("An unknown error occurred");
-                return fallback_error_widget.render(buf, area);
+                let mut fallback_error_widget =
+                    ErrorWidget::new_with_message("An unknown error occurred");
+                fallback_error_widget.render(buf, area)
             }
         } else {
             match self.widget.render(buf, area) {

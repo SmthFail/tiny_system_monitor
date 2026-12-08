@@ -1,14 +1,12 @@
+use std::time::Instant;
 use sysinfo::Networks;
 use tiny_tui::{
-    widget::{Widget, Rect, ChildConstraints},
-    buffer::Buffer,
     app_error::AppError,
+    buffer::Buffer,
     cell_types::CellString,
-    widgets::text_widget::TextWidget
+    widget::{ChildConstraints, Rect, Widget},
+    widgets::text_widget::TextWidget,
 };
-use std::time::Instant;
-
-
 
 pub struct NetworkInfo {
     networks: Networks,
@@ -17,7 +15,7 @@ pub struct NetworkInfo {
     previous_tx: u64,
     rate_string: CellString,
     constraints: ChildConstraints,
-    ui: Box<dyn Widget>
+    ui: Box<dyn Widget>,
 }
 
 impl NetworkInfo {
@@ -39,7 +37,7 @@ impl NetworkInfo {
             min_width: None,
             max_width: None,
             min_height: Some(1),
-            max_height: Some(1)
+            max_height: Some(1),
         };
 
         //create ui
@@ -57,7 +55,7 @@ impl NetworkInfo {
             previous_tx,
             rate_string,
             constraints,
-            ui
+            ui,
         }
     }
 
@@ -75,22 +73,22 @@ impl NetworkInfo {
         } else {
             format!("{:.2} B/s", bytes_per_sec)
         }
-
-
     }
 
-    fn format_rate_string(rx: f64, tx: f64) -> String  {
-        format!("Rx: {}, Tx: {}",
+    fn format_rate_string(rx: f64, tx: f64) -> String {
+        format!(
+            "Rx: {}, Tx: {}",
             Self::format_speed(rx),
             Self::format_speed(tx)
-            )
+        )
     }
-
 
     fn update_data(&mut self) {
         self.networks.refresh(true);
         let current_time = Instant::now();
-        let duration = current_time.duration_since(self.previous_time).as_secs_f64();
+        let duration = current_time
+            .duration_since(self.previous_time)
+            .as_secs_f64();
 
         let mut current_rx = 0;
         let mut current_tx = 0;
@@ -102,15 +100,14 @@ impl NetworkInfo {
         let rx_rate = current_rx.saturating_sub(self.previous_rx) as f64 / duration;
         let tx_rate = current_rx.saturating_sub(self.previous_rx) as f64 / duration;
 
-        self.rate_string.update(Self::format_rate_string(rx_rate, tx_rate));
+        self.rate_string
+            .update(Self::format_rate_string(rx_rate, tx_rate));
 
         self.previous_rx = current_rx;
         self.previous_tx = current_tx;
         self.previous_time = current_time;
-
     }
 }
-
 
 impl Widget for NetworkInfo {
     fn render(&mut self, buf: &mut Buffer, area: Rect) -> Result<(), AppError> {
@@ -118,13 +115,13 @@ impl Widget for NetworkInfo {
         Ok(())
     }
 
-    fn update(&mut self) -> Result<(), AppError>{
+    fn update(&mut self) -> Result<(), AppError> {
         self.update_data();
         self.ui.update()?;
         Ok(())
     }
 
     fn get_constraints(&self) -> ChildConstraints {
-       self.constraints.clone()
+        self.constraints
     }
 }

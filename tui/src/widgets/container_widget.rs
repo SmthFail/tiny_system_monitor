@@ -1,9 +1,7 @@
-// src/tui/container_widget.rs
-
-use crate::widget::{Widget, Rect, ChildConstraints, WidgetBox};
+use crate::widget::{ChildConstraints, Rect, Widget, WidgetBox};
 use crate::{
-    buffer::{Buffer, Cell},
     app_error::AppError,
+    buffer::{Buffer, Cell},
 };
 
 pub enum Layout {
@@ -20,8 +18,8 @@ pub enum Alignment {
 }
 
 pub struct Container {
-    pub width: Option<u16>,   // трактуем как максимум (cap), если Some
-    pub height: Option<u16>,  // трактуем как максимум (cap), если Some
+    pub max_width: Option<u16>,
+    pub max_height: Option<u16>,
     pub children: Vec<Box<dyn Widget>>,
     pub layout: Layout,
     pub alignment: Alignment,
@@ -31,43 +29,35 @@ impl Container {
     pub fn new() -> Self {
         Self {
             children: Vec::new(),
-            width: None,
-            height: None,
+            max_width: None,
+            max_height: None,
             layout: Layout::Horizontal,
-            alignment: Alignment::Start
-            ,
+            alignment: Alignment::Start,
         }
     }
 
-    pub fn width(mut self, w: u16) -> Self {
-        self.width = Some(w);
+    pub fn max_width(mut self, w: u16) -> Self {
+        self.max_width = Some(w);
         self
     }
 
-    pub fn height(mut self, h: u16) -> Self  {
-        self.height = Some(h);
+    pub fn max_height(mut self, h: u16) -> Self {
+        self.max_height = Some(h);
         self
     }
 
-
-    pub fn layout(mut self, l: Layout) -> Self  {
+    pub fn layout(mut self, l: Layout) -> Self {
         self.layout = l;
         self
     }
 
-
-    pub fn alignment(mut self, a: Alignment) -> Self  {
+    pub fn alignment(mut self, a: Alignment) -> Self {
         self.alignment = a;
         self
     }
 
-
-    pub fn add_child<I: Into<WidgetBox>>(&mut self, w: I) {
-        self.children.push(w.into().0);
-    }
-
-    pub fn children(mut self, children: Vec<WidgetBox> ) -> Self {
-        todo!();
+    pub fn children(mut self, children: Vec<WidgetBox>) -> Self {
+        self.children.extend(children.into_iter().map(|w| w.0));
         self
     }
 
@@ -79,10 +69,18 @@ impl Container {
         let len = label.chars().count() as u16;
         let start_x = match alignment {
             Alignment::Center => {
-                if len < rect.width { rect.x + (rect.width - len) / 2 } else { rect.x }
+                if len < rect.width {
+                    rect.x + (rect.width - len) / 2
+                } else {
+                    rect.x
+                }
             }
             Alignment::End => {
-                if len < rect.width { rect.x + rect.width - len } else { rect.x }
+                if len < rect.width {
+                    rect.x + rect.width - len
+                } else {
+                    rect.x
+                }
             }
             Alignment::Start => rect.x,
         };
@@ -90,7 +88,9 @@ impl Container {
         for ch in label.chars().take(rect.width as usize) {
             buff.set_cell(x, rect.y, Cell::new(ch));
             x = x.saturating_add(1);
-            if x >= rect.x + rect.width { break; }
+            if x >= rect.x + rect.width {
+                break;
+            }
         }
     }
 
@@ -99,7 +99,8 @@ impl Container {
         let mut current_height: u16 = 0;
 
         for (idx, &h) in heights.iter().enumerate() {
-            if !columns.last().unwrap().is_empty() && current_height.saturating_add(h) > max_height {
+            if !columns.last().unwrap().is_empty() && current_height.saturating_add(h) > max_height
+            {
                 columns.push(Vec::new());
                 current_height = 0;
             }
@@ -113,22 +114,33 @@ impl Container {
     /// - начинаем с min_* каждого
     /// - остаток по оси layout раздаём равномерно, до max_* (или бесконечности, если None)
     fn calculate_childs_size(&self, area: Rect) -> Option<Vec<(u16, u16)>> {
-        if self.children.is_empty() { return None; }
+        if self.children.is_empty() {
+            return None;
+        }
 
         #[derive(Clone, Copy)]
-        struct Need { min_w: u16, max_w: Option<u16>, min_h: u16, max_h: Option<u16> }
+        struct Need {
+            min_w: u16,
+            max_w: Option<u16>,
+            min_h: u16,
+            max_h: Option<u16>,
+        }
 
-        let needs: Vec<Need> = self.children.iter().map(|ch| {
-            let c = ch.get_constraints();
-            Need {
-                min_w: c.min_width.unwrap_or(1),
-                max_w: c.max_width,
-                min_h: c.min_height.unwrap_or(1),
-                max_h: c.max_height,
-            }
-        }).collect();
+        let needs: Vec<Need> = self
+            .children
+            .iter()
+            .map(|ch| {
+                let c = ch.get_constraints();
+                Need {
+                    min_w: c.min_width.unwrap_or(1),
+                    max_w: c.max_width,
+                    min_h: c.min_height.unwrap_or(1),
+                    max_h: c.max_height,
+                }
+            })
+            .collect();
 
-        let mut sizes: Vec<(u16,u16)> = vec![(1,1); self.children.len()];
+        let mut sizes: Vec<(u16, u16)> = vec![(1, 1); self.children.len()];
 
         match self.layout {
             Layout::Vertical => {
@@ -147,17 +159,27 @@ impl Container {
                 // раздать остаток
                 let mut rem = area.height.saturating_sub(base);
                 if rem > 0 {
-                    let mut flex: Vec<usize> = (0..needs.len()).filter(|&i| {
-                        let cap = needs[i].max_h.map(|mh| mh.saturating_sub(sizes[i].1)).unwrap_or(u16::MAX);
-                        cap > 0
-                    }).collect();
+                    let mut flex: Vec<usize> = (0..needs.len())
+                        .filter(|&i| {
+                            let cap = needs[i]
+                                .max_h
+                                .map(|mh| mh.saturating_sub(sizes[i].1))
+                                .unwrap_or(u16::MAX);
+                            cap > 0
+                        })
+                        .collect();
                     'outer: while rem > 0 && !flex.is_empty() {
                         for &i in &flex {
-                            let cap = needs[i].max_h.map(|mh| mh.saturating_sub(sizes[i].1)).unwrap_or(u16::MAX);
+                            let cap = needs[i]
+                                .max_h
+                                .map(|mh| mh.saturating_sub(sizes[i].1))
+                                .unwrap_or(u16::MAX);
                             if cap > 0 {
                                 sizes[i].1 = sizes[i].1.saturating_add(1);
                                 rem -= 1;
-                                if rem == 0 { break 'outer; }
+                                if rem == 0 {
+                                    break 'outer;
+                                }
                             }
                         }
                         flex.retain(|&i| needs[i].max_h.map(|mh| sizes[i].1 < mh).unwrap_or(true));
@@ -180,17 +202,27 @@ impl Container {
                 // раздать остаток
                 let mut rem = area.width.saturating_sub(base);
                 if rem > 0 {
-                    let mut flex: Vec<usize> = (0..needs.len()).filter(|&i| {
-                        let cap = needs[i].max_w.map(|mw| mw.saturating_sub(sizes[i].0)).unwrap_or(u16::MAX);
-                        cap > 0
-                    }).collect();
+                    let mut flex: Vec<usize> = (0..needs.len())
+                        .filter(|&i| {
+                            let cap = needs[i]
+                                .max_w
+                                .map(|mw| mw.saturating_sub(sizes[i].0))
+                                .unwrap_or(u16::MAX);
+                            cap > 0
+                        })
+                        .collect();
                     'outer: while rem > 0 && !flex.is_empty() {
                         for &i in &flex {
-                            let cap = needs[i].max_w.map(|mw| mw.saturating_sub(sizes[i].0)).unwrap_or(u16::MAX);
+                            let cap = needs[i]
+                                .max_w
+                                .map(|mw| mw.saturating_sub(sizes[i].0))
+                                .unwrap_or(u16::MAX);
                             if cap > 0 {
                                 sizes[i].0 = sizes[i].0.saturating_add(1);
                                 rem -= 1;
-                                if rem == 0 { break 'outer; }
+                                if rem == 0 {
+                                    break 'outer;
+                                }
                             }
                         }
                         flex.retain(|&i| needs[i].max_w.map(|mw| sizes[i].0 < mw).unwrap_or(true));
@@ -212,20 +244,34 @@ impl Container {
 
     // ---------- drawing ----------
 
-    fn _draw_vertical(&mut self, capped: Rect, buff: &mut Buffer, sizes: Vec<(u16,u16)>) -> Result<(), AppError> {
+    fn _draw_vertical(
+        &mut self,
+        capped: Rect,
+        buff: &mut Buffer,
+        sizes: Vec<(u16, u16)>,
+    ) -> Result<(), AppError> {
         let align = self.alignment;
         let mut y = capped.y;
 
         for (i, child) in self.children.iter_mut().enumerate() {
-            if y >= capped.y + capped.height { break; }
+            if y >= capped.y + capped.height {
+                break;
+            }
 
             let desired_h = sizes[i].1.max(1);
             let avail = (capped.y + capped.height).saturating_sub(y);
             let h = desired_h.min(avail);
 
-            if h == 0 { break; }
+            if h == 0 {
+                break;
+            }
 
-            let rect = Rect { x: capped.x, y, width: capped.width, height: h };
+            let rect = Rect {
+                x: capped.x,
+                y,
+                width: capped.width,
+                height: h,
+            };
 
             // проверим min_* ребёнка
             let cc = child.get_constraints();
@@ -234,30 +280,41 @@ impl Container {
 
             if rect.width < min_w || rect.height < min_h {
                 Self::draw_overflow_text(align, buff, rect, "Overflowed");
-            } else if let Err(e) = child.render(buff, rect) {
-                // пробрасываем реальные ошибки детей
-                return Err(e);
-            }
+            } else { child.render(buff, rect)?; }
 
             y = y.saturating_add(h);
         }
         Ok(())
     }
 
-    fn _draw_horizontal(&mut self, capped: Rect, buff: &mut Buffer, sizes: Vec<(u16,u16)>) -> Result<(), AppError> {
+    fn _draw_horizontal(
+        &mut self,
+        capped: Rect,
+        buff: &mut Buffer,
+        sizes: Vec<(u16, u16)>,
+    ) -> Result<(), AppError> {
         let align = self.alignment;
         let mut x = capped.x;
 
         for (i, child) in self.children.iter_mut().enumerate() {
-            if x >= capped.x + capped.width { break; }
+            if x >= capped.x + capped.width {
+                break;
+            }
 
             let desired_w = sizes[i].0.max(1);
             let avail = (capped.x + capped.width).saturating_sub(x);
             let w = desired_w.min(avail);
 
-            if w == 0 { break; }
+            if w == 0 {
+                break;
+            }
 
-            let rect = Rect { x, y: capped.y, width: w, height: capped.height };
+            let rect = Rect {
+                x,
+                y: capped.y,
+                width: w,
+                height: capped.height,
+            };
 
             let cc = child.get_constraints();
             let min_w = cc.min_width.unwrap_or(1);
@@ -265,9 +322,7 @@ impl Container {
 
             if rect.width < min_w || rect.height < min_h {
                 Self::draw_overflow_text(align, buff, rect, "Overflowed");
-            } else if let Err(e) = child.render(buff, rect) {
-                return Err(e);
-            }
+            } else { child.render(buff, rect)?; }
 
             x = x.saturating_add(w);
         }
@@ -279,10 +334,12 @@ impl Container {
 
         let child_sizes = match self.calculate_childs_size(capped) {
             Some(v) => v,
-            None => return Ok(())
+            None => return Ok(()),
         };
         let heights: Vec<u16> = child_sizes.iter().map(|&(_, h)| h.max(1)).collect();
-        if heights.is_empty() { return Ok(()); }
+        if heights.is_empty() {
+            return Ok(());
+        }
 
         let mut columns = Self::make_columns(&heights, capped.height);
 
@@ -296,17 +353,25 @@ impl Container {
             // фоллбек: очень узко — вертикальный список
             let mut y = capped.y;
             for (idx, child) in self.children.iter_mut().enumerate() {
-                if y >= capped.y + capped.height { break; }
-                let h = child_sizes[idx].1.min((capped.y + capped.height).saturating_sub(y)).max(1);
-                let rect = Rect { x: capped.x, y, width: capped.width, height: h };
+                if y >= capped.y + capped.height {
+                    break;
+                }
+                let h = child_sizes[idx]
+                    .1
+                    .min((capped.y + capped.height).saturating_sub(y))
+                    .max(1);
+                let rect = Rect {
+                    x: capped.x,
+                    y,
+                    width: capped.width,
+                    height: h,
+                };
                 let cc = child.get_constraints();
                 let min_w = cc.min_width.unwrap_or(1);
                 let min_h = cc.min_height.unwrap_or(1);
                 if rect.width < min_w || rect.height < min_h {
                     Self::draw_overflow_text(align, buff, rect, "Overflowed");
-                } else if let Err(e) = child.render(buff, rect) {
-                    return Err(e);
-                }
+                } else { child.render(buff, rect)?; }
                 y = y.saturating_add(h);
             }
             return Ok(());
@@ -319,17 +384,25 @@ impl Container {
             // фоллбек: вертикальный список
             let mut y = capped.y;
             for (idx, child) in self.children.iter_mut().enumerate() {
-                if y >= capped.y + capped.height { break; }
-                let h = child_sizes[idx].1.min((capped.y + capped.height).saturating_sub(y)).max(1);
-                let rect = Rect { x: capped.x, y, width: capped.width, height: h };
+                if y >= capped.y + capped.height {
+                    break;
+                }
+                let h = child_sizes[idx]
+                    .1
+                    .min((capped.y + capped.height).saturating_sub(y))
+                    .max(1);
+                let rect = Rect {
+                    x: capped.x,
+                    y,
+                    width: capped.width,
+                    height: h,
+                };
                 let cc = child.get_constraints();
                 let min_w = cc.min_width.unwrap_or(1);
                 let min_h = cc.min_height.unwrap_or(1);
                 if rect.width < min_w || rect.height < min_h {
                     Self::draw_overflow_text(align, buff, rect, "Overflowed");
-                } else if let Err(e) = child.render(buff, rect) {
-                    return Err(e);
-                }
+                } else { child.render(buff, rect)?; }
                 y = y.saturating_add(h);
             }
             return Ok(());
@@ -341,11 +414,23 @@ impl Container {
             let mut y = capped.y;
 
             for idx in col {
-                if y >= capped.y + capped.height { break; }
-                let h = child_sizes[idx].1.min((capped.y + capped.height).saturating_sub(y)).max(1);
-                if h == 0 { break; }
+                if y >= capped.y + capped.height {
+                    break;
+                }
+                let h = child_sizes[idx]
+                    .1
+                    .min((capped.y + capped.height).saturating_sub(y))
+                    .max(1);
+                if h == 0 {
+                    break;
+                }
 
-                let rect = Rect { x, y, width: w, height: h };
+                let rect = Rect {
+                    x,
+                    y,
+                    width: w,
+                    height: h,
+                };
 
                 let child = &mut self.children[idx];
                 let cc = child.get_constraints();
@@ -354,9 +439,7 @@ impl Container {
 
                 if rect.width < min_w || rect.height < min_h {
                     Self::draw_overflow_text(align, buff, rect, "Overflowed");
-                } else if let Err(e) = child.render(buff, rect) {
-                    return Err(e);
-                }
+                } else { child.render(buff, rect)?; }
 
                 y = y.saturating_add(h);
             }
@@ -368,11 +451,16 @@ impl Container {
     }
 }
 
-impl Widget for Container {
+impl Default for Container {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
+impl Widget for Container {
     fn render(&mut self, buff: &mut Buffer, area: Rect) -> Result<(), AppError> {
         // вместо фатальной ошибки — мягкий плейсхолдер
-        if  area.width < 2 || area.height < 2 {
+        if area.width < 2 || area.height < 2 {
             if area.width > 0 && area.height > 0 {
                 Self::draw_overflow_text(self.alignment, buff, area, "Overflowed");
             }
@@ -381,20 +469,26 @@ impl Widget for Container {
 
         // применяем cap от self.width/self.height
         let mut capped = area;
-        if let Some(cap_w) = self.width  { capped.width  = capped.width.min(cap_w); }
-        if let Some(cap_h) = self.height { capped.height = capped.height.min(cap_h); }
+        if let Some(cap_w) = self.max_width {
+            capped.width = capped.width.min(cap_w);
+        }
+        if let Some(cap_h) = self.max_height {
+            capped.height = capped.height.min(cap_h);
+        }
 
-        if self.children.is_empty() { return Ok(()); }
+        if self.children.is_empty() {
+            return Ok(());
+        }
 
         let childs_size = match self.calculate_childs_size(capped) {
             Some(sz) => sz,
-            None => return Ok(())
+            None => return Ok(()),
         };
 
         match self.layout {
-            Layout::Vertical   => self._draw_vertical(capped, buff, childs_size)?,
+            Layout::Vertical => self._draw_vertical(capped, buff, childs_size)?,
             Layout::Horizontal => self._draw_horizontal(capped, buff, childs_size)?,
-            Layout::Grid       => self._draw_grid(capped, buff)?,
+            Layout::Grid => self._draw_grid(capped, buff)?,
         }
 
         Ok(())
@@ -436,8 +530,8 @@ impl Widget for Container {
                 }
 
                 ChildConstraints {
-                    min_width:  min_w,
-                    max_width:  max_w_all,
+                    min_width: min_w,
+                    max_width: max_w_all,
                     min_height: Some(min_h_sum),
                     max_height: max_h_sum,
                 }
@@ -461,8 +555,8 @@ impl Widget for Container {
                 }
 
                 ChildConstraints {
-                    min_width:  Some(min_w_sum),
-                    max_width:  max_w_sum,
+                    min_width: Some(min_w_sum),
+                    max_width: max_w_sum,
                     min_height: min_h,
                     max_height: max_h_all,
                 }
@@ -477,18 +571,18 @@ impl Widget for Container {
                     min_h = opt_max(min_h, c.min_height);
                 }
                 ChildConstraints {
-                    min_width:  min_w,
-                    max_width:  None,
+                    min_width: min_w,
+                    max_width: None,
                     min_height: min_h,
                     max_height: None,
                 }
             }
         };
 
-        if let Some(cap_w) = self.width {
+        if let Some(cap_w) = self.max_width {
             agg.max_width = agg.max_width.map(|mw| mw.min(cap_w)).or(Some(cap_w));
         }
-        if let Some(cap_h) = self.height {
+        if let Some(cap_h) = self.max_height {
             agg.max_height = agg.max_height.map(|mh| mh.min(cap_h)).or(Some(cap_h));
         }
 

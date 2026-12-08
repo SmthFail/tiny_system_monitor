@@ -1,8 +1,8 @@
-use crate::buffer::Buffer;
-use crate::widget::{Widget, Rect, ChildConstraints};
 use crate::app_error::AppError;
-use crate::widgets::text_widget::TextWidget;
+use crate::buffer::Buffer;
+use crate::widget::{ChildConstraints, Rect, Widget};
 use crate::widgets::box_widget::BoxWidget;
+use crate::widgets::text_widget::TextWidget;
 pub struct DialogWidget {
     box_widget: BoxWidget,
     is_visible: bool,
@@ -10,8 +10,7 @@ pub struct DialogWidget {
 
 impl DialogWidget {
     pub fn new(title: &str, message: &str) -> Self {
-        let text_widget = TextWidget::new_static(message)
-            .max_lines(10);
+        let text_widget = TextWidget::new_static(message).max_lines(10);
 
         let box_widget = BoxWidget::new()
             .border(true)

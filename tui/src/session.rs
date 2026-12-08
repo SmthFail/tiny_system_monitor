@@ -2,16 +2,14 @@ use crate::app::App;
 use crate::app_error::AppError;
 use crate::buffer::{Buffer, Cell, Color, Patch};
 
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, poll, read};
 use crossterm::{
-    cursor,
-    execute,
-    queue,
+    cursor, execute, queue,
     style::{Color as CrossColor, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
     terminal,
     terminal::{Clear, ClearType},
 };
-use crossterm::event::{poll, read, Event, KeyCode, KeyEvent, KeyModifiers};
-use std::io::{stdout, Stdout, Write};
+use std::io::{Stdout, Write, stdout};
 use std::mem;
 use std::time::Duration;
 
@@ -27,8 +25,8 @@ pub struct Session {
 
 impl Session {
     pub fn new(app: App) -> Result<Self, AppError> {
-        let (width, height) =
-            terminal::size().map_err(|e| AppError::error(format!("Can't get terminal size {}", e)))?;
+        let (width, height) = terminal::size()
+            .map_err(|e| AppError::error(format!("Can't get terminal size {}", e)))?;
 
         Ok(Session {
             app,
@@ -42,7 +40,12 @@ impl Session {
         self.buffer.resize(width, height);
         self.prev_buffer.resize(width, height);
         self.app.resize(width, height);
-        let _ = execute!(self.stdout, ResetColor, Clear(ClearType::All), cursor::MoveTo(0, 0));
+        let _ = execute!(
+            self.stdout,
+            ResetColor,
+            Clear(ClearType::All),
+            cursor::MoveTo(0, 0)
+        );
     }
 
     fn match_cross_color(color: &Color) -> CrossColor {
@@ -63,14 +66,19 @@ impl Session {
         let mut cur_bg: Option<Color> = None;
 
         let patches = self.prev_buffer.get_diff(&self.buffer);
-        for Patch { cell: Cell { ch, fg, bg }, x, y } in patches {
+        for Patch {
+            cell: Cell { ch, fg, bg },
+            x,
+            y,
+        } in patches
+        {
             queue!(self.stdout, cursor::MoveTo(x as u16, y as u16))?;
 
             if fg != cur_fg {
                 match &fg {
                     Some(color) => queue!(
                         self.stdout,
-                        SetForegroundColor(Self::match_cross_color(&color))
+                        SetForegroundColor(Self::match_cross_color(color))
                     )?,
                     None => queue!(self.stdout, SetForegroundColor(CrossColor::Reset))?,
                 }
@@ -81,7 +89,7 @@ impl Session {
                 match &bg {
                     Some(color) => queue!(
                         self.stdout,
-                        SetBackgroundColor(Self::match_cross_color(&color))
+                        SetBackgroundColor(Self::match_cross_color(color))
                     )?,
                     None => queue!(self.stdout, SetBackgroundColor(CrossColor::Reset))?,
                 }
@@ -111,7 +119,8 @@ impl Session {
             if poll(Duration::from_millis(500))
                 .map_err(|e| AppError::error(format!("Poll error: {}", e)))?
             {
-                let event = read().map_err(|e| AppError::error(format!("Event read error: {}", e)))?;
+                let event =
+                    read().map_err(|e| AppError::error(format!("Event read error: {}", e)))?;
                 match event {
                     Event::Key(KeyEvent {
                         code: KeyCode::Char('q'),

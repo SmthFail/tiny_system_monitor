@@ -1,7 +1,7 @@
-use crate::buffer::{Buffer, Cell, Color};
-use crate::widget::{Widget, Rect, ChildConstraints};
 use crate::app_error::AppError;
+use crate::buffer::{Buffer, Cell, Color};
 use crate::cell_types::CellString;
+use crate::widget::{ChildConstraints, Rect, Widget};
 
 // Helper function to wrap text to fit within specified width
 fn wrap_text(text: &str, max_width: usize, max_lines: usize) -> Vec<String> {
@@ -148,12 +148,12 @@ impl TextWidget {
 }
 
 impl Widget for TextWidget {
-    fn render(&mut self, buff: &mut Buffer, area: Rect) -> Result<(), AppError>{
+    fn render(&mut self, buff: &mut Buffer, area: Rect) -> Result<(), AppError> {
         let max_width = area.width as usize;
         let max_height = area.height as usize;
 
         if max_width < 3 {
-            return Err(AppError::warning("Overflowed!"))
+            return Err(AppError::warning("Overflowed!"));
         }
 
         let text_content = match &self.text {
@@ -225,7 +225,11 @@ impl Widget for TextWidget {
             min_width: Some(1),
             max_width: None,
             min_height: Some(1),
-            max_height: if has_multiline { self.max_lines } else { Some(1) },
+            max_height: if has_multiline {
+                self.max_lines
+            } else {
+                Some(1)
+            },
         };
 
         if let Some(max_lines) = self.max_lines {
@@ -235,7 +239,7 @@ impl Widget for TextWidget {
         constraints
     }
 
-    fn update(&mut self) -> Result<(), AppError>{
+    fn update(&mut self) -> Result<(), AppError> {
         Ok(())
     }
 }

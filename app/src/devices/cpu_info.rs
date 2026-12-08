@@ -1,15 +1,15 @@
-use sysinfo::System;
 use std::cell::RefCell;
 use std::rc::Rc;
+use sysinfo::System;
 
 use tiny_tui::{
-    widgets::container_widget::{Container, Layout, Alignment},
-    widgets::progress_bar_widget::ProgressBar,
     app_error::AppError,
     buffer::Buffer,
-    widget::{Widget, Rect, ChildConstraints}
+    children,
+    widget::{ChildConstraints, Rect, Widget, WidgetBox},
+    widgets::container_widget::{Container, Layout},
+    widgets::progress_bar_widget::ProgressBar,
 };
-
 
 pub struct CpuInfo {
     sys: System,
@@ -18,7 +18,7 @@ pub struct CpuInfo {
     pub ram_total: Rc<RefCell<f64>>,
     pub swap_used: Rc<RefCell<f64>>,
     pub swap_total: Rc<RefCell<f64>>,
-    ui: Box<dyn Widget>
+    ui: Box<dyn Widget>,
 }
 
 impl CpuInfo {
@@ -32,38 +32,34 @@ impl CpuInfo {
             .map(|_| Rc::new(RefCell::new(0.0)))
             .collect::<Vec<_>>();
 
-        let ram_used =  Rc::new(RefCell::new(0.0));
-        let ram_total =  Rc::new(RefCell::new(1.0));
-        let swap_used =  Rc::new(RefCell::new(0.0));
-        let swap_total =  Rc::new(RefCell::new(1.0));
+        let ram_used = Rc::new(RefCell::new(0.0));
+        let ram_total = Rc::new(RefCell::new(1.0));
+        let swap_used = Rc::new(RefCell::new(0.0));
+        let swap_total = Rc::new(RefCell::new(1.0));
 
         // create ui
-        let mut ui = Container::new()
-            .layout(Layout::Vertical);
+        let ui = Container::new().layout(Layout::Vertical);
 
         // cpus container
-        let mut cpus_container = Container::new()
-            .layout(Layout::Grid);
+        let cpus_container = Container::new().layout(Layout::Grid);
 
         let total_progress = Rc::new(RefCell::new(100.0));
+        let mut cpus_container_vec: Vec<WidgetBox> = Vec::new();
         for (i, cpu_usage) in cpus_usage.iter().enumerate() {
-            let cpu_progress = ProgressBar::new(
-                &format!("{:3}", i),
-                "%",
-                &cpu_usage,
-                &total_progress,
-                true);
-            cpus_container.add_child(cpu_progress);
+            let cpu_progress =
+                ProgressBar::new(&format!("{:3}", i), "%", cpu_usage, &total_progress, true);
+            cpus_container_vec.push(cpu_progress.into());
         }
-        ui.add_child(cpus_container);
 
         // ram and swap
         let ram_progress = ProgressBar::new("RAM", "GB", &ram_used, &ram_total, false);
         let swap_progress = ProgressBar::new("SWP", "GB", &swap_used, &swap_total, false);
 
-        ui.add_child(ram_progress);
-        ui.add_child(swap_progress);
-
+        let ui = ui.children(children![
+            cpus_container.children(cpus_container_vec),
+            ram_progress,
+            swap_progress
+        ]);
         CpuInfo {
             sys,
             cpus_usage,
@@ -71,9 +67,8 @@ impl CpuInfo {
             ram_total,
             swap_used,
             swap_total,
-            ui: Box::new(ui)
+            ui: Box::new(ui),
         }
-
     }
 
     fn update_data(&mut self) {
@@ -90,7 +85,6 @@ impl CpuInfo {
         *self.swap_used.borrow_mut() = self.sys.used_swap() as f64 / 1024.0 / 1024.0 / 1024.0;
         *self.swap_total.borrow_mut() = self.sys.total_swap() as f64 / 1024.0 / 1024.0 / 1024.0;
     }
-
 }
 
 impl Widget for CpuInfo {

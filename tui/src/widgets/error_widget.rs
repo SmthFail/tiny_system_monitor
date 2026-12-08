@@ -1,6 +1,6 @@
-use crate::buffer::{Buffer, Color};
-use crate::widget::{Widget, Rect, ChildConstraints};
 use crate::app_error::AppError;
+use crate::buffer::{Buffer, Color};
+use crate::widget::{ChildConstraints, Rect, Widget};
 use crate::widgets::text_widget::TextWidget;
 
 pub struct ErrorWidget {

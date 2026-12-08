@@ -195,7 +195,13 @@ pub fn reconcile(prev: &mut Element, next: &VNode) {
         }
 
         // лист -> лист
-        (ElementKind::Leaf(old_cell), VNode::LeafInstance { key, cell: new_cell }) => {
+        (
+            ElementKind::Leaf(old_cell),
+            VNode::LeafInstance {
+                key,
+                cell: new_cell,
+            },
+        ) => {
             match &prev.key {
                 Some(k) if k == key => {
                     // ключ совпал — сохраняем состояние (ничего не делаем)

@@ -1,19 +1,20 @@
-use crate::widget::{Widget, Rect, ChildConstraints};
-use crate::buffer::{Buffer, Cell};
 use crate::app_error::AppError;
-
-
-
+use crate::buffer::{Buffer, Cell};
+use crate::widget::{ChildConstraints, Rect, Widget};
 
 pub struct BoxWidget {
     border: bool,
     name: String,
-    child: Option<Box<dyn Widget>>
+    child: Option<Box<dyn Widget>>,
 }
 
 impl BoxWidget {
     pub fn new() -> Self {
-        Self{border: false, name: String::new(), child: None}
+        Self {
+            border: false,
+            name: String::new(),
+            child: None,
+        }
     }
 
     pub fn border(mut self, border: bool) -> Self {
@@ -46,7 +47,6 @@ impl BoxWidget {
         buff.set_cell(x1, y2, Cell::new('└'));
         buff.set_cell(x2, y2, Cell::new('┘'));
 
-
         // generate top border with name
 
         let mut top_border = vec!['─'; area.width.into()];
@@ -70,7 +70,7 @@ impl BoxWidget {
 
         // bottom
         for x in (x1 + 1)..x2 {
-          buff.set_cell(x, y2, Cell::new('─'));
+            buff.set_cell(x, y2, Cell::new('─'));
         }
 
         // left and right
@@ -83,10 +83,15 @@ impl BoxWidget {
     }
 }
 
+impl Default for BoxWidget {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Widget for BoxWidget {
     fn render(&mut self, buff: &mut Buffer, area: Rect) -> Result<(), AppError> {
-
-        let child_area =if self.border {
+        let child_area = if self.border {
             self.draw_border(buff, area);
             Rect {
                 x: area.x + 1,
@@ -100,20 +105,18 @@ impl Widget for BoxWidget {
 
         match self.child.as_mut() {
             Some(child) => child.render(buff, child_area),
-            None => Ok(())
+            None => Ok(()),
         }
-
     }
 
     fn get_constraints(&self) -> ChildConstraints {
         let mut box_constraints = if self.border {
-             ChildConstraints {
+            ChildConstraints {
                 min_width: Some(2),
                 min_height: Some(2),
                 max_width: None,
-                max_height: None
+                max_height: None,
             }
-
         } else {
             ChildConstraints {
                 min_width: None,
@@ -121,7 +124,6 @@ impl Widget for BoxWidget {
                 max_width: None,
                 max_height: None,
             }
-
         };
 
         match &self.child {
@@ -129,16 +131,15 @@ impl Widget for BoxWidget {
                 let child_constraints = child.get_constraints();
                 box_constraints += child_constraints;
                 box_constraints
-
-            },
-            None => box_constraints
+            }
+            None => box_constraints,
         }
     }
 
     fn update(&mut self) -> Result<(), AppError> {
         match self.child.as_mut() {
             Some(child) => child.update(),
-            None => Ok(())
+            None => Ok(()),
         }
     }
 }

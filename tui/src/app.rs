@@ -1,11 +1,13 @@
 use crate::{
     app_error::AppError,
     buffer::{Buffer, Color},
-    widget::{Rect, Widget, WidgetBox},
-    widgets::text_widget::TextWidget,
     cell_types::CellString,
     route::Route,
+    widget::{Rect, Widget},
+    widgets::text_widget::TextWidget,
 };
+
+use crate::engine::IntoNode;
 
 struct ErrorRow {
     visible: bool,
@@ -16,11 +18,15 @@ struct ErrorRow {
 impl ErrorRow {
     fn new() -> Self {
         let message = CellString::new();
-        let row =
-            TextWidget::new_editable(message.clone()).set_color(Some(Color::White), Some(Color::Yellow));
+        let row = TextWidget::new_editable(message.clone())
+            .set_color(Some(Color::White), Some(Color::Yellow));
         let ui = Box::new(row);
 
-        ErrorRow { visible: false, message, ui }
+        ErrorRow {
+            visible: false,
+            message,
+            ui,
+        }
     }
 
     fn set_message(&mut self, message: String) {
@@ -54,7 +60,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(root: impl Into<WidgetBox>) -> Self {
+    pub fn new(root: impl IntoNode) -> Self {
         let version = "dev";
         let status_string = format!("q: exit, ver:{:?}", version);
         let status_row =
@@ -63,13 +69,13 @@ impl App {
         App {
             status_row: Box::new(status_row),
             error_row: Box::new(ErrorRow::new()),
-            routes: Vec::new(),
+            routes: vec![Route::new(vec![root.into_node()])],
         }
     }
 
-
     pub fn run(self) -> Result<(), AppError> {
-        todo!()
+        let mut session = crate::session::Session::new(self)?;
+        session.run()
     }
 
     /// Add a route to the stack
@@ -111,7 +117,12 @@ impl App {
             buffer_height - 1
         };
 
-        let area = Rect { x: 0, y: 0, width: buffer_width, height: body_height };
+        let area = Rect {
+            x: 0,
+            y: 0,
+            width: buffer_width,
+            height: body_height,
+        };
 
         // Clear buffer to start fresh each frame
         // This ensures proper diff when routes are popped
@@ -125,14 +136,24 @@ impl App {
         // error row
         let _ = self.error_row.render(
             buffer,
-            Rect { x: 0, y: body_height, width: buffer_width, height: 1 },
+            Rect {
+                x: 0,
+                y: body_height,
+                width: buffer_width,
+                height: 1,
+            },
         );
 
         // status row
         let status_y = buffer_height - 1;
         self.status_row.render(
             buffer,
-            Rect { x: 0, y: status_y, width: buffer_width, height: 1 },
+            Rect {
+                x: 0,
+                y: status_y,
+                width: buffer_width,
+                height: 1,
+            },
         )?;
 
         Ok(())

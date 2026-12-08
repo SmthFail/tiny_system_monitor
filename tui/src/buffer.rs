@@ -5,7 +5,7 @@ pub enum Color {
     Blue,
     White,
     Black,
-    Yellow
+    Yellow,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -17,7 +17,10 @@ pub struct Cell {
 
 impl Cell {
     pub fn new(ch: char) -> Self {
-        Self {ch, ..Default::default()}
+        Self {
+            ch,
+            ..Default::default()
+        }
     }
 
     pub fn fg(mut self, color: Option<Color>) -> Self {
@@ -36,7 +39,7 @@ impl Default for Cell {
         Self {
             ch: ' ',
             fg: None,
-            bg: None
+            bg: None,
         }
     }
 }
@@ -44,7 +47,7 @@ impl Default for Cell {
 pub struct Patch {
     pub cell: Cell,
     pub x: usize,
-    pub y: usize
+    pub y: usize,
 }
 
 pub struct Buffer {
@@ -56,7 +59,11 @@ pub struct Buffer {
 impl Buffer {
     pub fn new(width: u16, height: u16) -> Self {
         let cells = vec![Cell::default(); (width * height) as usize];
-        Self {width, height, cells}
+        Self {
+            width,
+            height,
+            cells,
+        }
     }
 
     pub fn set_cell(&mut self, x: u16, y: u16, new_cell: Cell) {
@@ -78,7 +85,11 @@ impl Buffer {
             .map(|(i, (_, cell))| {
                 let x = i % w;
                 let y = i / w;
-                Patch {cell: cell.clone(), x, y}
+                Patch {
+                    cell: cell.clone(),
+                    x,
+                    y,
+                }
             })
             .collect()
     }

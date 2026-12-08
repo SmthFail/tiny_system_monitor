@@ -1,4 +1,6 @@
-use super::engine::{Element, VNode, mount, reconcile, layout_equal_split, update_tree, paint, Key};
+use super::engine::{
+    Element, Key, VNode, layout_equal_split, mount, paint, reconcile, update_tree,
+};
 
 /// A route in the navigation stack
 /// Can represent a full screen or an overlay (dialog)
@@ -19,7 +21,13 @@ impl Route {
     /// Create a new route from vnodes
     pub fn new(vnodes: Vec<VNode>) -> Self {
         Self {
-            key: Key(format!("route_{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis())),
+            key: Key(format!(
+                "route_{}",
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_millis()
+            )),
             vnodes,
             element: None,
             fullscreen: false,
@@ -73,7 +81,11 @@ impl Route {
     }
 
     /// Layout and render this route
-    pub fn render(&mut self, buffer: &mut super::buffer::Buffer, area: crate::widget::Rect) -> Result<(), super::app_error::AppError> {
+    pub fn render(
+        &mut self,
+        buffer: &mut super::buffer::Buffer,
+        area: crate::widget::Rect,
+    ) -> Result<(), super::app_error::AppError> {
         self.ensure_element();
 
         if let Some(elem) = self.element_mut() {
