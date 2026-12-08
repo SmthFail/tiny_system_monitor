@@ -1,4 +1,5 @@
 use crate::app::App;
+use std::panic::{set_hook, take_hook};
 use crate::app_error::AppError;
 use crate::buffer::{Buffer, Cell, Color, Patch};
 
@@ -13,6 +14,35 @@ use std::io::{Stdout, Write, stdout};
 use std::mem;
 use std::time::Duration;
 
+
+
+
+fn init_tui() -> Result<(), AppError> {
+        execute!(stdout(), terminal::EnterAlternateScreen, cursor::Hide)
+            .map_err(|e| AppError::error(format!("Can't enter alternate screen: {}", e)))?;
+        terminal::enable_raw_mode()
+            .map_err(|e| AppError::error(format!("Can't enable_raw_mode: {}", e)))?;
+        Ok(())
+
+
+    }
+
+    pub fn init_panic_hook() {
+        let original_hook = take_hook();
+        set_hook(Box::new(move |panic_info| {
+            // intentionally ignore errors here since we're already in a panic
+            let _ = restore_tui();
+            original_hook(panic_info);
+    }));
+}
+
+    fn restore_tui() -> Result<(), AppError> {
+        terminal::disable_raw_mode()
+            .map_err(|e| AppError::error(format!("Can't disable raw mode: {}", e)))?;
+        execute!(stdout(), terminal::LeaveAlternateScreen, cursor::Show)
+            .map_err(|e| AppError::error(format!("Can't leave alternate screen: {}", e)))?;
+        Ok(())
+    }
 /// Owns the terminal: stdout, the front/back buffers, alternate screen + raw
 /// mode, event polling, resize plumbing and the frame loop. The widget side
 /// (route stack, status row) lives in `crate::app::App`.
@@ -39,7 +69,6 @@ impl Session {
     fn resize(&mut self, width: u16, height: u16) {
         self.buffer.resize(width, height);
         self.prev_buffer.resize(width, height);
-        self.app.resize(width, height);
         let _ = execute!(
             self.stdout,
             ResetColor,
@@ -104,13 +133,12 @@ impl Session {
         Ok(())
     }
 
-    pub fn run(&mut self) -> Result<(), AppError> {
-        execute!(self.stdout, terminal::EnterAlternateScreen, cursor::Hide)
-            .map_err(|e| AppError::error(format!("Can't enter alternate screen: {}", e)))?;
-        terminal::enable_raw_mode()
-            .map_err(|e| AppError::error(format!("Can't enable_raw_mode: {}", e)))?;
+   
 
-        loop {
+    pub fn run(&mut self) -> Result<(), AppError> {
+        init_panic_hook();
+        init_tui()?;
+        let _ = loop {
             self.app.update()?;
             let size = (self.buffer.width, self.buffer.height);
             self.app.render(&mut self.buffer, size)?;
@@ -131,12 +159,13 @@ impl Session {
                     _ => (),
                 }
             }
-        }
-
-        terminal::disable_raw_mode()
-            .map_err(|e| AppError::error(format!("Can't disable raw mode: {}", e)))?;
-        execute!(self.stdout, terminal::LeaveAlternateScreen, cursor::Show)
-            .map_err(|e| AppError::error(format!("Can't leave alternate screen: {}", e)))?;
+        };
         Ok(())
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        let _ = restore_tui();   
     }
 }
