@@ -1,5 +1,4 @@
 mod devices;
-mod utils;
 use crate::devices::{cpu_info, gpu_info, network_info};
 
 use tiny_tui::app::App;

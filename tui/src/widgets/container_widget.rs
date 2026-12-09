@@ -280,7 +280,9 @@ impl Container {
 
             if rect.width < min_w || rect.height < min_h {
                 Self::draw_overflow_text(align, buff, rect, "Overflowed");
-            } else { child.render(buff, rect)?; }
+            } else {
+                child.render(buff, rect)?;
+            }
 
             y = y.saturating_add(h);
         }
@@ -322,7 +324,9 @@ impl Container {
 
             if rect.width < min_w || rect.height < min_h {
                 Self::draw_overflow_text(align, buff, rect, "Overflowed");
-            } else { child.render(buff, rect)?; }
+            } else {
+                child.render(buff, rect)?;
+            }
 
             x = x.saturating_add(w);
         }
@@ -371,7 +375,9 @@ impl Container {
                 let min_h = cc.min_height.unwrap_or(1);
                 if rect.width < min_w || rect.height < min_h {
                     Self::draw_overflow_text(align, buff, rect, "Overflowed");
-                } else { child.render(buff, rect)?; }
+                } else {
+                    child.render(buff, rect)?;
+                }
                 y = y.saturating_add(h);
             }
             return Ok(());
@@ -402,7 +408,9 @@ impl Container {
                 let min_h = cc.min_height.unwrap_or(1);
                 if rect.width < min_w || rect.height < min_h {
                     Self::draw_overflow_text(align, buff, rect, "Overflowed");
-                } else { child.render(buff, rect)?; }
+                } else {
+                    child.render(buff, rect)?;
+                }
                 y = y.saturating_add(h);
             }
             return Ok(());
@@ -439,7 +447,9 @@ impl Container {
 
                 if rect.width < min_w || rect.height < min_h {
                     Self::draw_overflow_text(align, buff, rect, "Overflowed");
-                } else { child.render(buff, rect)?; }
+                } else {
+                    child.render(buff, rect)?;
+                }
 
                 y = y.saturating_add(h);
             }
