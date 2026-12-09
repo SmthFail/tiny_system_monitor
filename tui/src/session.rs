@@ -131,7 +131,7 @@ impl Session {
     pub fn run(&mut self) -> Result<(), AppError> {
         init_panic_hook();
         init_tui()?;
-        let _ = loop {
+        loop {
             let size = (self.buffer.width, self.buffer.height);
             self.app.render(&mut self.buffer, size)?;
             let _ = self.flush_to_terminal();
