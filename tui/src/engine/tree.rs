@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
 
 use crate::app_error::AppError;
 use crate::widget::{Rect, Widget};
@@ -116,12 +117,12 @@ pub fn mount(v: &VNode) -> Element {
     }
 }
 
-pub fn update_tree(e: &mut Element) -> Result<(), AppError> {
+pub fn update_tree(e: &mut Element, now: Instant) -> Result<(), AppError> {
     match &mut e.kind {
-        ElementKind::Leaf(cell) => cell.borrow_mut().update(),
+        ElementKind::Leaf(cell) => cell.borrow_mut().update(now),
         ElementKind::Container { .. } => {
             for ch in &mut e.children {
-                update_tree(ch)?;
+                update_tree(ch, now)?;
             }
             Ok(())
         }

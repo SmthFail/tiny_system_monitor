@@ -4,6 +4,8 @@ use crate::{
     buffer::{Buffer, Cell},
 };
 
+use std::time::Instant;
+
 pub enum Layout {
     Vertical,
     Horizontal,
@@ -599,9 +601,9 @@ impl Widget for Container {
         agg
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
         for child in &mut self.children {
-            child.update()?;
+            child.update(now)?;
         }
         Ok(())
     }

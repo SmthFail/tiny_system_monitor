@@ -5,6 +5,7 @@ use crate::{
 };
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Instant;
 
 pub struct ProgressBar {
     pub title: String,
@@ -114,7 +115,7 @@ impl Widget for ProgressBar {
         }
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, _now: Instant) -> Result<(), AppError> {
         Ok(())
     }
 }

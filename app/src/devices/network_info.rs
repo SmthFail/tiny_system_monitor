@@ -83,9 +83,8 @@ impl NetworkInfo {
         )
     }
 
-    fn update_data(&mut self) {
+    fn update_data(&mut self, current_time: Instant) {
         self.networks.refresh(true);
-        let current_time = Instant::now();
         let duration = current_time
             .duration_since(self.previous_time)
             .as_secs_f64();
@@ -98,7 +97,7 @@ impl NetworkInfo {
         }
 
         let rx_rate = current_rx.saturating_sub(self.previous_rx) as f64 / duration;
-        let tx_rate = current_rx.saturating_sub(self.previous_rx) as f64 / duration;
+        let tx_rate = current_tx.saturating_sub(self.previous_tx) as f64 / duration;
 
         self.rate_string
             .update(Self::format_rate_string(rx_rate, tx_rate));
@@ -115,9 +114,9 @@ impl Widget for NetworkInfo {
         Ok(())
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
-        self.update_data();
-        self.ui.update()?;
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
+        self.update_data(now);
+        self.ui.update(now)?;
         Ok(())
     }
 

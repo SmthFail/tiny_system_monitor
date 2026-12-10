@@ -2,6 +2,7 @@ use crate::app_error::AppError;
 use crate::buffer::Buffer;
 use std::any::type_name;
 use std::ops::{Add, AddAssign};
+use std::time::Instant;
 
 pub struct WidgetBox(pub Box<dyn Widget>);
 
@@ -92,7 +93,7 @@ pub trait Widget {
 
     fn get_constraints(&self) -> ChildConstraints;
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, _now: Instant) -> Result<(), AppError> {
         Ok(())
     }
 

@@ -8,6 +8,8 @@ pub struct DialogWidget {
     is_visible: bool,
 }
 
+use std::time::Instant;
+
 impl DialogWidget {
     pub fn new(title: &str, message: &str) -> Self {
         let text_widget = TextWidget::new_static(message).max_lines(10);
@@ -88,9 +90,9 @@ impl Widget for DialogWidget {
         }
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
         if self.is_visible {
-            self.box_widget.update()
+            self.box_widget.update(now)
         } else {
             Ok(())
         }

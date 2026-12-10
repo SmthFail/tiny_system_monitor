@@ -2,6 +2,7 @@ use nvml_wrapper::enum_wrappers::device::TemperatureSensor;
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Instant;
 
 use nvml_wrapper::enum_wrappers::device::PcieUtilCounter;
 use nvml_wrapper::{Nvml, error::NvmlError};
@@ -279,7 +280,7 @@ impl GpuInfo {
         Err(NvmlError::LibraryNotFound)
     }
 
-    pub fn update(&mut self) -> Result<(), AppError> {
+    pub fn update(&mut self, now: Instant) -> Result<(), AppError> {
         if let Some(ref error) = self.initialization_error {
             return Err(error.clone());
         }
@@ -289,10 +290,10 @@ impl GpuInfo {
                 gpu.update(nvml)?;
             }
             // Update the UI
-            self.ui.update()?;
+            self.ui.update(now)?;
         } else {
             // If there's no NVML (due to initialization error), just update the UI container
-            self.ui.update()?;
+            self.ui.update(now)?;
         }
 
         Ok(())
@@ -310,9 +311,9 @@ impl Widget for GpuInfo {
         self.ui.render(buf, area)
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
         // Call the struct's update method which handles the error state
-        self.update()
+        self.update(now)
     }
 
     fn get_constraints(&self) -> ChildConstraints {

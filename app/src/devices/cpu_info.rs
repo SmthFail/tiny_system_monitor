@@ -11,6 +11,8 @@ use tiny_tui::{
     widgets::progress_bar_widget::ProgressBar,
 };
 
+use std::time::Instant;
+
 pub struct CpuInfo {
     sys: System,
     pub cpus_usage: Vec<Rc<RefCell<f64>>>,
@@ -93,9 +95,9 @@ impl Widget for CpuInfo {
         Ok(())
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
         self.update_data();
-        self.ui.update()?;
+        self.ui.update(now)?;
         Ok(())
     }
 

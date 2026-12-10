@@ -1,6 +1,7 @@
 use crate::app_error::AppError;
 use crate::buffer::{Buffer, Cell};
 use crate::widget::{ChildConstraints, Rect, Widget};
+use std::time::Instant;
 
 pub struct BoxWidget {
     border: bool,
@@ -136,9 +137,9 @@ impl Widget for BoxWidget {
         }
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
         match self.child.as_mut() {
-            Some(child) => child.update(),
+            Some(child) => child.update(now),
             None => Ok(()),
         }
     }

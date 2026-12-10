@@ -2,6 +2,7 @@ use crate::app_error::AppError;
 use crate::buffer::{Buffer, Cell, Color};
 use crate::cell_types::CellString;
 use crate::widget::{ChildConstraints, Rect, Widget};
+use std::time::Instant;
 
 // Helper function to wrap text to fit within specified width
 fn wrap_text(text: &str, max_width: usize, max_lines: usize) -> Vec<String> {
@@ -239,7 +240,7 @@ impl Widget for TextWidget {
         constraints
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, _now: Instant) -> Result<(), AppError> {
         Ok(())
     }
 }

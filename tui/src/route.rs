@@ -1,6 +1,9 @@
 use super::engine::{
     Element, Key, VNode, layout_equal_split, mount, paint, reconcile, update_tree,
 };
+use std::time::Instant;
+use crate::app_error::AppError;
+
 
 /// A route in the navigation stack
 /// Can represent a full screen or an overlay (dialog)
@@ -47,6 +50,17 @@ impl Route {
         self
     }
 
+    pub fn update(&mut self, now: Instant) -> Result<(), AppError> {
+        self.ensure_element();
+
+        if let Some(elem) = self.element_mut() {
+            update_tree(elem, now)?;
+        }
+
+        Ok(())
+
+    }
+
     /// Initialize the element tree if not already done
     pub fn ensure_element(&mut self) {
         if self.element.is_none() {
@@ -90,7 +104,6 @@ impl Route {
 
         if let Some(elem) = self.element_mut() {
             layout_equal_split(elem, area);
-            update_tree(elem)?;
             paint(buffer, elem)?;
         }
 

@@ -1,7 +1,10 @@
 use crate::app::App;
 use crate::app_error::AppError;
 use crate::buffer::{Buffer, Cell, Color, Patch};
-use std::panic::{set_hook, take_hook};
+use std::{
+    time::Instant,
+    panic::{set_hook, take_hook}
+    };
 
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, poll, read};
 use crossterm::{
@@ -41,19 +44,19 @@ fn restore_tui() -> Result<(), AppError> {
 /// Owns the terminal: stdout, the front/back buffers, alternate screen + raw
 /// mode, event polling, resize plumbing and the frame loop. The widget side
 /// (route stack, status row) lives in `crate::app::App`.
-pub struct Session {
+pub struct Runtime {
     app: App,
     buffer: Buffer,
     prev_buffer: Buffer,
     stdout: Stdout,
 }
 
-impl Session {
+impl Runtime {
     pub fn new(app: App) -> Result<Self, AppError> {
         let (width, height) = terminal::size()
             .map_err(|e| AppError::error(format!("Can't get terminal size {}", e)))?;
 
-        Ok(Session {
+        Ok(Runtime {
             app,
             buffer: Buffer::new(width, height),
             prev_buffer: Buffer::new(width, height),
@@ -132,8 +135,9 @@ impl Session {
         init_panic_hook();
         init_tui()?;
         loop {
-            let size = (self.buffer.width, self.buffer.height);
-            self.app.render(&mut self.buffer, size)?;
+            let now = Instant::now();
+            self.app.tick(now)?;
+            self.app.render(&mut self.buffer)?;
             let _ = self.flush_to_terminal();
 
             if poll(Duration::from_millis(500))
@@ -156,7 +160,7 @@ impl Session {
     }
 }
 
-impl Drop for Session {
+impl Drop for Runtime {
     fn drop(&mut self) {
         let _ = restore_tui();
     }

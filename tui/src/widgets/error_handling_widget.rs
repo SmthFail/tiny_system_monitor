@@ -2,6 +2,7 @@ use crate::app_error::AppError;
 use crate::buffer::Buffer;
 use crate::widget::{ChildConstraints, Rect, Widget};
 use crate::widgets::error_widget::ErrorWidget;
+use std::time::Instant;
 
 pub struct ErrorHandlingWidget {
     widget: Box<dyn Widget>,
@@ -70,23 +71,23 @@ impl Widget for ErrorHandlingWidget {
         }
     }
 
-    fn update(&mut self) -> Result<(), AppError> {
+    fn update(&mut self, now: Instant) -> Result<(), AppError> {
         if self.is_error_state {
             if let Some(ref mut error_widget) = self.error_widget {
-                error_widget.update()
+                error_widget.update(now)
             } else if let Some(ref last_error) = self.last_error {
-                ErrorWidget::new(last_error).update()
+                ErrorWidget::new(last_error).update(now)
             } else {
                 Ok(())
             }
         } else {
-            match self.widget.update() {
+            match self.widget.update(now) {
                 Ok(()) => Ok(()),
                 Err(e) => {
                     self.is_error_state = true;
                     self.last_error = Some(e);
                     if let Some(ref mut error_widget) = self.error_widget {
-                        error_widget.update()
+                        error_widget.update(now)
                     } else {
                         Ok(())
                     }

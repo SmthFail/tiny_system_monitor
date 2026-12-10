@@ -9,6 +9,7 @@ use crate::{
         text_widget::TextWidget,
     },
 };
+use std::time::Instant;
 
 use crate::engine::IntoNode;
 
@@ -36,20 +37,26 @@ impl App {
     }
 
     pub fn run(self) -> Result<(), AppError> {
-        let mut session = crate::session::Session::new(self)?;
-        session.run()
+        let mut runtime = crate::runtime::Runtime::new(self)?;
+        runtime.run()
+    }
+
+    pub fn tick(&mut self, now: Instant) -> Result<(), AppError> {
+        for route in &mut self.routes {
+            route.update(now)?
+        } 
+        Ok(())
     }
 
     /// Paint the route stack, error row and status row into a
     /// caller-provided buffer of the given size.
-    pub fn render(&mut self, buffer: &mut Buffer, size: (u16, u16)) -> Result<(), AppError> {
-        let (buffer_width, buffer_height) = size;
+    pub fn render(&mut self, buffer: &mut Buffer) -> Result<(), AppError> {
 
         let area = Rect {
             x: 0,
             y: 0,
-            width: buffer_width,
-            height: buffer_height,
+            width: buffer.width,
+            height: buffer.height,
         };
 
         // Clear buffer to start fresh each frame
